@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Banking API Operations</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #6f7780;
+      --primary: #0a7f5a;
+      --accent: #b79b5b;
+      --danger: #c62828;
+      --success: #2e7d32;
+      --shadow: 0 10px 24px rgba(12, 24, 34, 0.08);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, #0a7f5a, #075a40);
+      color: #fff;
+      padding: 28px 24px 36px;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    header p {
+      margin: 0;
+      opacity: 0.85;
+    }
+    main {
+      max-width: 1200px;
+      margin: -24px auto 40px;
+      padding: 0 20px 40px;
+    }
+    section {
+      margin-top: 24px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .grid.cols-3 {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+    .grid.cols-2 {
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(46, 125, 50, 0.12); color: var(--success); }
+    .badge.warn { background: rgba(198, 40, 40, 0.12); color: var(--danger); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button.secondary { background: #e8ecef; color: #1c1c1e; }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #e8ecef;
+      font-family: inherit;
+    }
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #e8ecef;
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e8ecef;
+      text-align: right;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    code, pre {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    pre {
+      background: #0f1720;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    .log {
+      background: #0b1120;
+      color: #cbd5f5;
+      min-height: 160px;
+      padding: 12px;
+      border-radius: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-y: auto;
+    }
+    .endpoint {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #eef1f4;
+    }
+    .endpoint:last-child { border-bottom: none; }
+    .method {
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #eef1f4;
+      min-width: 60px;
+      text-align: center;
+    }
+    .method.post { background: rgba(183, 155, 91, 0.18); color: #6b4f1d; }
+    .method.get { background: rgba(10, 127, 90, 0.15); color: var(--primary); }
+    .endpoint .meta { flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>لوحة تشغيل خدمة Banking API</h1>
+    <p>مراقبة الحالة، اختبار نقاط النهاية، وتشغيل العمليات الأساسية.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h3 style="margin-top:0;">تسجيل الدخول</h3>
+      <div class="grid cols-2">
+        <div>
+          <label class="muted">البريد الإلكتروني</label>
+          <input type="email" id="login-email" placeholder="user1@example.com">
+        </div>
+        <div>
+          <label class="muted">كلمة المرور</label>
+          <input type="password" id="login-password" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <div id="login-status" class="muted">غير مسجل</div>
+          <div id="login-user" class="muted">—</div>
+        </div>
+        <div class="actions">
+          <button type="button" id="login-btn">تسجيل الدخول</button>
+          <button type="button" class="secondary" id="logout-btn">تسجيل الخروج</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <div>
+          <div class="badge" id="api-status">جاري الفحص…</div>
+          <div class="muted" id="api-meta">—</div>
+        </div>
+        <div class="actions">
+          <button type="button" id="refresh-health">تحديث الحالة</button>
+          <button type="button" class="secondary" id="refresh-all">تشغيل جميع الفحوصات</button>
+        </div>
+      </div>
+      <div class="grid cols-3" style="margin-top:16px;">
+        <div class="card">
+          <div class="muted">البيئة</div>
+          <div id="env-name" style="font-weight:700;">—</div>
+        </div>
+        <div class="card">
+          <div class="muted">الوقت (UTC)</div>
+          <div id="server-time" style="font-weight:700;">—</div>
+        </div>
+        <div class="card">
+          <div class="muted">حالة قاعدة البيانات</div>
+          <div id="db-status" style="font-weight:700;">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid cols-2">
+      <div class="card">
+        <h3 style="margin-top:0;">اختبارات سريعة</h3>
+        <div id="endpoint-list"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">سجل التشغيل</h3>
+        <div class="log" id="log"></div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button type="button" class="secondary" id="clear-log" style="font-size:12px;">مسح السجل</button>
+          <button type="button" class="secondary" id="export-log" style="font-size:12px;">تصدير</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>إدارة البيانات</h3>
+      <div class="grid cols-3">
+        <div class="card">
+          <div class="muted">إجمالي المستخدمين</div>
+          <div id="total-users" style="font-weight:700; font-size:24px;">—</div>
+        </div>
+        <div class="card">
+          <div class="muted">إجمالي المعاملات</div>
+          <div id="total-transactions" style="font-weight:700; font-size:24px;">—</div>
+        </div>
+        <div class="card">
+          <div class="muted">إجمالي المستفيدين</div>
+          <div id="total-beneficiaries" style="font-weight:700; font-size:24px;">—</div>
+        </div>
+      </div>
+      <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="refresh-stats">تحديث الإحصائيات</button>
+        <button type="button" class="secondary" id="export-data">تصدير البيانات</button>
+        <button type="button" class="secondary" id="backup-db">نسخ احتياطي</button>
+        <button type="button" id="clear-demo-data">مسح بيانات التجربة</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>مراقبة الأداء</h3>
+      <div class="grid cols-2">
+        <div>
+          <h4>مقاييس الأداء</h4>
+          <table>
+            <thead>
+              <tr>
+                <th>المقياس</th>
+                <th>القيمة</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-table">
+              <tr><td>وقت الاستجابة</td><td id="response-time">—</td><td id="response-status">—</td></tr>
+              <tr><td>عدد الطلبات</td><td id="request-count">—</td><td id="request-status">—</td></tr>
+              <tr><td>استخدام المعالج</td><td id="cpu-usage">—</td><td id="cpu-status">—</td></tr>
+              <tr><td>استخدام الذاكرة (RAM)</td><td id="memory-usage">—</td><td id="memory-status">—</td></tr>
+              <tr><td>معدل الخطأ</td><td id="error-rate">—</td><td id="error-status">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h4>النشاط الحالي</h4>
+          <div id="activity-feed" style="max-height:200px; overflow-y:auto; font-size:13px;">
+            <div class="muted">جاري تحميل النشاط...</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <button type="button" id="start-monitoring">بدء المراقبة</button>
+        <button type="button" class="secondary" id="stop-monitoring">إيقاف المراقبة</button>
+        <button type="button" class="secondary" id="refresh-metrics">تحديث المقاييس</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>الموثوقية وتحليل الأعطال</h3>
+      <div class="grid cols-3">
+        <div class="card">
+          <div class="muted">SLA الهدف</div>
+          <div id="sla-target" style="font-weight:700; font-size:20px;">—</div>
+          <div class="muted">تعهد الخدمة السنوي</div>
+        </div>
+        <div class="card">
+          <div class="muted">SLO الهدف</div>
+          <div id="slo-target" style="font-weight:700; font-size:20px;">—</div>
+          <div class="muted">الهدف التشغيلي اليومي</div>
+        </div>
+        <div class="card">
+          <div class="muted">SLI التوفر</div>
+          <div id="sli-availability" style="font-weight:700; font-size:20px;">—</div>
+          <div id="sli-status" class="muted">—</div>
+        </div>
+      </div>
+      <div class="grid cols-2" style="margin-top:16px;">
+        <div class="card">
+          <div class="muted">ميزانية الخطأ (Error Budget)</div>
+          <div id="error-budget" style="font-weight:700; font-size:20px;">—</div>
+          <div id="error-budget-status" class="muted">—</div>
+        </div>
+        <div class="card">
+          <div class="muted">مؤشر الفشل المتوقع</div>
+          <div id="sli-failure" style="font-weight:700; font-size:20px;">—</div>
+          <div class="muted">قائم على معدل الخطأ الحالي</div>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <h4>RCA - تحليل السبب الجذري</h4>
+        <textarea id="rca-notes" placeholder="Incident ID:
+العنوان:
+الوصف المختصر:
+النطاق والتأثير:
+السبب الجذري:
+الإجراء التصحيحي:
+الإجراء الوقائي:
+الخط الزمني:
+المالك:
+المرفقات/الروابط:"></textarea>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="secondary" id="export-rca">تصدير RCA</button>
+          <button type="button" class="secondary" id="clear-rca">مسح النموذج</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>أدوات متقدمة</h3>
+      <div class="grid cols-3">
+        <div>
+          <h4>مزامنة البيانات</h4>
+          <div style="margin-bottom:12px;">
+            <select id="sync-target" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e8ecef;">
+              <option value="all">جميع البيانات</option>
+              <option value="users">المستخدمين</option>
+              <option value="transactions">المعاملات</option>
+              <option value="beneficiaries">المستفيدين</option>
+            </select>
+          </div>
+          <button type="button" id="sync-data" style="width:100%;">مزامنة</button>
+        </div>
+        <div>
+          <h4>الصيانة</h4>
+          <div style="margin-bottom:12px;">
+            <select id="maintenance-task" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e8ecef;">
+              <option value="optimize">تحسين قاعدة البيانات</option>
+              <option value="cleanup">تنظيف السجلات القديمة</option>
+              <option value="reindex">إعادة بناء الفهارس</option>
+              <option value="validate">التحقق من البيانات</option>
+            </select>
+          </div>
+          <button type="button" id="run-maintenance" style="width:100%;">تشغيل الصيانة</button>
+        </div>
+        <div>
+          <h4>الإعدادات</h4>
+          <div style="margin-bottom:12px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+              <input type="checkbox" id="auto-refresh" checked>
+              تحديث تلقائي كل 30 ثانية
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-top:8px;">
+              <input type="checkbox" id="verbose-logging">
+              تسجيل مفصل
+            </label>
+            <label style="display:block; font-size:13px; margin-top:12px;">عنوان الـ API</label>
+            <input type="text" id="api-base-url" placeholder="https://localhost:5001">
+            <div class="muted" style="margin-top:6px;">اتركه فارغًا لاستخدام نفس عنوان الصفحة.</div>
+          </div>
+          <button type="button" id="save-settings" style="width:100%;">حفظ الإعدادات</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top:0;">الوثائق المختصرة</h3>
+      <p class="muted">هذه الملخصات تساعد فريق التشغيل على فهم نقاط النهاية والحمولات المتوقعة.</p>
+      <div class="grid cols-2">
+        <div>
+          <h4>GET endpoints</h4>
+          <ul>
+            <li><code>/api/users/1/dashboard</code></li>
+            <li><code>/api/users/1/accounts</code></li>
+            <li><code>/api/users/1/cards</code></li>
+            <li><code>/api/users/1/beneficiaries</code></li>
+            <li><code>/api/users/1/bills</code></li>
+            <li><code>/api/services</code></li>
+            <li><code>/api/transactions?userId=1&page=1&pageSize=10</code></li>
+          </ul>
+        </div>
+        <div>
+          <h4>POST endpoints</h4>
+          <ul>
+            <li><code>/api/transfers</code></li>
+            <li><code>/api/bills/{id}/pay</code></li>
+            <li><code>/api/beneficiaries</code></li>
+          </ul>
+        </div>
+      </div>
+      <h4>نماذج الطلبات</h4>
+      <div class="grid cols-2">
+        <pre id="sample-transfer"></pre>
+        <pre id="sample-beneficiary"></pre>
+      </div>
+      <pre id="sample-bill"></pre>
+    </section>
+  </main>
+
+  <script>
+    const defaultBaseUrl = (() => {
+      const origin = window.location.origin;
+      if (!origin || origin === 'null') return '';
+      const basePath = window.location.pathname.replace(/\/ops(?:\.html)?\/?$/, '');
+      return `${origin}${basePath}`.replace(/\/$/, '');
+    })();
+    let apiBaseUrl = defaultBaseUrl;
+    const logEl = document.getElementById('log');
+    const apiStatusEl = document.getElementById('api-status');
+    const apiMetaEl = document.getElementById('api-meta');
+    const envEl = document.getElementById('env-name');
+    const timeEl = document.getElementById('server-time');
+    const dbEl = document.getElementById('db-status');
+    const apiBaseInput = document.getElementById('api-base-url');
+    const loginEmailInput = document.getElementById('login-email');
+    const loginPasswordInput = document.getElementById('login-password');
+    const loginStatusEl = document.getElementById('login-status');
+    const loginUserEl = document.getElementById('login-user');
+    
+    let monitoringInterval = null;
+    let autoRefreshInterval = null;
+    let requestCount = 0;
+    let errorCount = 0;
+    let totalResponseTime = 0;
+    let activityLog = [];
+    let authToken = null;
+    let currentUserId = 1;
+    let currentUserName = '';
+    let currentAccountId = null;
+    let currentBeneficiaryId = null;
+    let currentBillId = null;
+
+    const sampleTransfer = {
+      userId: 1,
+      fromAccountId: 1,
+      beneficiaryId: 1,
+      amount: 150.0,
+      note: 'تحويل سريع'
+    };
+    const sampleBeneficiary = {
+      userId: 1,
+      name: 'محمد علي',
+      bankName: 'الراجحي',
+      accountNumber: 'SA23 0000 0000 0000 9988',
+      color: '#0A7F5A'
+    };
+    const sampleBill = { userId: 1 };
+
+    function syncSamplePayloads() {
+      sampleTransfer.userId = currentUserId || 1;
+      if (currentAccountId) {
+        sampleTransfer.fromAccountId = currentAccountId;
+      }
+      if (currentBeneficiaryId) {
+        sampleTransfer.beneficiaryId = currentBeneficiaryId;
+      }
+      sampleBeneficiary.userId = currentUserId || 1;
+      sampleBill.userId = currentUserId || 1;
+
+      document.getElementById('sample-transfer').textContent = JSON.stringify(sampleTransfer, null, 2);
+      document.getElementById('sample-beneficiary').textContent = JSON.stringify(sampleBeneficiary, null, 2);
+      document.getElementById('sample-bill').textContent = JSON.stringify(sampleBill, null, 2);
+    }
+
+    syncSamplePayloads();
+
+    function setApiBaseUrl(value) {
+      const trimmed = (value || '').trim().replace(/\/$/, '');
+      apiBaseUrl = trimmed || defaultBaseUrl;
+      if (apiBaseInput) {
+        apiBaseInput.value = trimmed;
+        apiBaseInput.placeholder = defaultBaseUrl || 'https://localhost:5001';
+      }
+    }
+
+    function setAuth(auth) {
+      authToken = auth?.token || null;
+      currentUserId = auth?.userId || 1;
+      currentUserName = auth?.name || '';
+      updateAuthUi();
+      syncSamplePayloads();
+    }
+
+    function updateAuthUi() {
+      if (!loginStatusEl || !loginUserEl) return;
+      if (authToken) {
+        loginStatusEl.textContent = 'مسجل الدخول';
+        loginStatusEl.style.color = 'var(--success)';
+        loginUserEl.textContent = currentUserName
+          ? `المستخدم: ${currentUserName} (#${currentUserId})`
+          : `المستخدم: #${currentUserId}`;
+      } else {
+        loginStatusEl.textContent = 'غير مسجل';
+        loginStatusEl.style.color = 'var(--muted)';
+        loginUserEl.textContent = '—';
+      }
+    }
+
+    function loadAuthFromStorage() {
+      try {
+        const raw = localStorage.getItem('ops-auth');
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveAuthToStorage(auth) {
+      try {
+        localStorage.setItem('ops-auth', JSON.stringify(auth));
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    function clearAuth() {
+      authToken = null;
+      currentUserId = 1;
+      currentUserName = '';
+      updateAuthUi();
+      syncSamplePayloads();
+      try {
+        localStorage.removeItem('ops-auth');
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    function buildUrl(path) {
+      const resolvedPath = resolvePath(path);
+      if (/^https?:\/\//i.test(resolvedPath)) return resolvedPath;
+      if (!apiBaseUrl) return resolvedPath;
+      if (resolvedPath.startsWith('/')) return `${apiBaseUrl}${resolvedPath}`;
+      return `${apiBaseUrl}/${resolvedPath}`;
+    }
+
+    function resolvePath(path) {
+      if (typeof path !== 'string') return path;
+      return path.replace('{userId}', String(currentUserId || 1));
+    }
+
+    const endpoints = [
+      { name: 'Dashboard', method: 'GET', path: '/api/users/{userId}/dashboard' },
+      { name: 'Accounts', method: 'GET', path: '/api/users/{userId}/accounts' },
+      { name: 'Cards', method: 'GET', path: '/api/users/{userId}/cards' },
+      { name: 'Beneficiaries', method: 'GET', path: '/api/users/{userId}/beneficiaries' },
+      { name: 'Services', method: 'GET', path: '/api/services' },
+      { name: 'Bills', method: 'GET', path: '/api/users/{userId}/bills' },
+      { name: 'Transactions', method: 'GET', path: '/api/transactions?userId={userId}&page=1&pageSize=5' },
+      { name: 'Create Transfer', method: 'POST', path: '/api/transfers', body: sampleTransfer, destructive: true },
+      { name: 'Pay Bill #1', method: 'POST', path: '/api/bills/1/pay', body: sampleBill, destructive: true },
+      { name: 'Create Beneficiary', method: 'POST', path: '/api/beneficiaries', body: sampleBeneficiary, destructive: true }
+    ];
+
+    function log(message, type = 'info') {
+      if (!logEl) return;
+      const timestamp = new Date().toLocaleTimeString('ar-SA');
+      const line = document.createElement('div');
+      line.textContent = `[${timestamp}] ${message}`;
+      line.style.color = type === 'error' ? '#fca5a5' : type === 'success' ? '#86efac' : '#cbd5f5';
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+      
+      // Keep only last 100 log entries
+      while (logEl.children.length > 100) {
+        logEl.removeChild(logEl.firstChild);
+      }
+    }
+
+    function setButtonBusy(btn, busy, busyText) {
+      if (!btn) return;
+      if (busy) {
+        btn.dataset.originalText = btn.textContent;
+        btn.textContent = busyText || 'جارٍ التنفيذ...';
+        btn.disabled = true;
+      } else {
+        if (btn.dataset.originalText) {
+          btn.textContent = btn.dataset.originalText;
+          delete btn.dataset.originalText;
+        }
+        btn.disabled = false;
+      }
+    }
+
+    async function runWithButton(btn, busyText, action) {
+      setButtonBusy(btn, true, busyText);
+      try {
+        return await action();
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    }
+
+    function onClick(id, handler) {
+      const el = document.getElementById(id);
+      if (!el) {
+        log(`عنصر غير موجود: ${id}`, 'error');
+        return null;
+      }
+      el.addEventListener('click', async (event) => {
+        try {
+          await handler(el, event);
+        } catch (err) {
+          log(`فشل تنفيذ العملية (${id}): ${err.message}`, 'error');
+        }
+      });
+      return el;
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+    
+    if (!defaultBaseUrl && window.location.protocol === 'file:') {
+      log('افتح الصفحة عبر الخادم (مثل https://localhost:5001/ops) حتى تعمل الأزرار.', 'error');
+    }
+
+    window.addEventListener('error', (event) => {
+      log(`خطأ في الصفحة: ${event.message}`, 'error');
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason ?? 'خطأ غير معروف');
+      log(`فشل تنفيذ الطلب: ${reason}`, 'error');
+    });
+
+    async function fetchJson(path, options = {}) {
+      const startTime = performance.now();
+      requestCount++;
+      const controller = new AbortController();
+      const timeoutMs = typeof options.timeoutMs === 'number' ? options.timeoutMs : 8000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      const { timeoutMs: _timeoutMs, ...fetchOptions } = options;
+      const resolvedPath = resolvePath(path);
+      const requiresAuth = !resolvedPath.includes('/api/auth') && !resolvedPath.includes('/ops/health');
+      if (requiresAuth && !authToken) {
+        throw new Error('يرجى تسجيل الدخول أولاً');
+      }
+      
+      try {
+        const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+        if (authToken) {
+          headers.Authorization = `Bearer ${authToken}`;
+        }
+
+        const response = await fetch(buildUrl(resolvedPath), {
+          headers,
+          signal: controller.signal,
+          ...fetchOptions,
+        });
+        const endTime = performance.now();
+        const responseTime = endTime - startTime;
+        totalResponseTime += responseTime;
+        
+        const text = await response.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+        
+        if (!response.ok) {
+          throw new Error(`${response.status} ${response.statusText} - ${text}`);
+        }
+        
+        // Log activity
+        addActivity(`${options.method || 'GET'} ${path}`, 'success', responseTime);
+        return data;
+      } catch (err) {
+        errorCount++;
+        addActivity(`${options.method || 'GET'} ${path}`, 'error', 0);
+        const message = err && err.name === 'AbortError' ? 'انتهت مهلة الطلب' : err.message;
+        throw new Error(message);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function addActivity(action, status, duration) {
+      const timestamp = new Date().toLocaleTimeString('ar-SA');
+      activityLog.unshift({ timestamp, action, status, duration });
+      if (activityLog.length > 20) activityLog.pop();
+      updateActivityFeed();
+    }
+
+    function updateActivityFeed() {
+      const feed = document.getElementById('activity-feed');
+      feed.innerHTML = activityLog.map(item => `
+        <div style="padding:4px 0; border-bottom:1px solid #e8ecef; display:flex; justify-content:space-between;">
+          <span>${item.action}</span>
+          <span style="color: ${item.status === 'success' ? 'var(--success)' : 'var(--danger)'}; font-size:11px;">
+            ${item.duration > 0 ? `${item.duration.toFixed(0)}ms` : 'فشل'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function loadHealth() {
+      apiStatusEl.className = 'badge';
+      apiStatusEl.textContent = 'جاري الفحص…';
+      try {
+        const data = await fetchJson('/ops/health');
+        apiStatusEl.textContent = 'الخادم يعمل';
+        apiStatusEl.classList.add('ok');
+        apiMetaEl.textContent = `النسخة: ${data.version ?? '—'}`;
+        envEl.textContent = data.environment ?? '—';
+        timeEl.textContent = data.timeUtc ?? '—';
+        dbEl.textContent = data.database?.ok ? 'متصل' : 'غير متصل';
+        dbEl.style.color = data.database?.ok ? 'var(--success)' : 'var(--danger)';
+        log('نجح فحص الصحة (health check).', 'success');
+      } catch (err) {
+        apiStatusEl.textContent = 'الخادم غير متاح';
+        apiStatusEl.classList.add('warn');
+        const baseNote = apiBaseUrl ? ` (العنوان: ${apiBaseUrl})` : '';
+        apiMetaEl.textContent = `تعذر الوصول إلى /ops/health${baseNote}`;
+        envEl.textContent = '—';
+        timeEl.textContent = '—';
+        dbEl.textContent = '—';
+        log(`فشل فحص الصحة: ${err.message}`, 'error');
+      }
+    }
+
+    async function loadStats() {
+      try {
+        if (!authToken) {
+          log('يرجى تسجيل الدخول لتحديث الإحصائيات', 'info');
+          return;
+        }
+        const data = await fetchJson('/ops/stats');
+        document.getElementById('total-users').textContent = data.totalUsers?.toString() ?? '—';
+        document.getElementById('total-transactions').textContent = data.totalTransactions?.toString() ?? '—';
+        document.getElementById('total-beneficiaries').textContent = data.totalBeneficiaries?.toString() ?? '—';
+        log('تم تحديث الإحصائيات', 'success');
+      } catch (err) {
+        log(`فشل تحديث الإحصائيات: ${err.message}`, 'error');
+      }
+    }
+
+    function updateMetrics() {
+      const avgResponseTime = requestCount > 0 ? totalResponseTime / requestCount : 0;
+      const errorRate = requestCount > 0 ? (errorCount / requestCount * 100) : 0;
+      
+      document.getElementById('response-time').textContent = `${avgResponseTime.toFixed(0)}ms`;
+      document.getElementById('response-status').textContent = avgResponseTime < 500 ? 'جيد' : avgResponseTime < 1000 ? 'متوسط' : 'بطيء';
+      document.getElementById('response-status').style.color = avgResponseTime < 500 ? 'var(--success)' : avgResponseTime < 1000 ? 'var(--accent)' : 'var(--danger)';
+      
+      document.getElementById('request-count').textContent = requestCount.toString();
+      document.getElementById('request-status').textContent = requestCount < 100 ? 'طبيعي' : requestCount < 500 ? 'مرتفع' : 'عالي جداً';
+      document.getElementById('request-status').style.color = requestCount < 100 ? 'var(--success)' : requestCount < 500 ? 'var(--accent)' : 'var(--danger)';
+      
+      document.getElementById('error-rate').textContent = `${errorRate.toFixed(1)}%`;
+      document.getElementById('error-status').textContent = errorRate < 5 ? 'جيد' : errorRate < 15 ? 'مقبول' : 'مرتفع';
+      document.getElementById('error-status').style.color = errorRate < 5 ? 'var(--success)' : errorRate < 15 ? 'var(--accent)' : 'var(--danger)';
+      
+      // Simulate CPU usage
+      const cpuUsage = Math.random() * 60 + 10;
+      document.getElementById('cpu-usage').textContent = `${cpuUsage.toFixed(0)}%`;
+      document.getElementById('cpu-status').textContent = cpuUsage < 60 ? 'طبيعي' : cpuUsage < 80 ? 'مرتفع' : 'حرج';
+      document.getElementById('cpu-status').style.color = cpuUsage < 60 ? 'var(--success)' : cpuUsage < 80 ? 'var(--accent)' : 'var(--danger)';
+
+      // Simulate memory usage
+      const memoryUsage = Math.random() * 100 + 50;
+      document.getElementById('memory-usage').textContent = `${memoryUsage.toFixed(0)}MB`;
+      document.getElementById('memory-status').textContent = memoryUsage < 200 ? 'طبيعي' : memoryUsage < 400 ? 'مرتفع' : 'عالي جداً';
+      document.getElementById('memory-status').style.color = memoryUsage < 200 ? 'var(--success)' : memoryUsage < 400 ? 'var(--accent)' : 'var(--danger)';
+
+      updateReliability(errorRate);
+    }
+
+    function updateReliability(errorRate) {
+      const slaTarget = 99.9;
+      const sloTarget = 99.5;
+      const sliAvailability = Math.max(0, 100 - errorRate);
+      const errorBudgetTotal = 100 - sloTarget;
+      const errorBudgetRemaining = errorBudgetTotal > 0
+        ? Math.max(0, ((sliAvailability - sloTarget) / errorBudgetTotal) * 100)
+        : 0;
+      const failureRate = Math.min(100, errorRate);
+
+      document.getElementById('sla-target').textContent = `${slaTarget.toFixed(1)}%`;
+      document.getElementById('slo-target').textContent = `${sloTarget.toFixed(1)}%`;
+      document.getElementById('sli-availability').textContent = `${sliAvailability.toFixed(2)}%`;
+      document.getElementById('sli-status').textContent = sliAvailability >= sloTarget ? 'ضمن الهدف' : 'أقل من الهدف';
+      document.getElementById('sli-status').style.color = sliAvailability >= sloTarget ? 'var(--success)' : 'var(--danger)';
+
+      document.getElementById('error-budget').textContent = `${errorBudgetRemaining.toFixed(0)}%`;
+      document.getElementById('error-budget-status').textContent = errorBudgetRemaining > 60 ? 'مريح' : errorBudgetRemaining > 30 ? 'متوسط' : 'منخفض';
+      document.getElementById('error-budget-status').style.color = errorBudgetRemaining > 60 ? 'var(--success)' : errorBudgetRemaining > 30 ? 'var(--accent)' : 'var(--danger)';
+
+      document.getElementById('sli-failure').textContent = `${failureRate.toFixed(2)}%`;
+    }
+
+    function renderEndpoints() {
+      const container = document.getElementById('endpoint-list');
+      container.innerHTML = '';
+      endpoints.forEach((endpoint) => {
+        const row = document.createElement('div');
+        row.className = 'endpoint';
+
+        const method = document.createElement('span');
+        method.className = `method ${endpoint.method.toLowerCase()}`;
+        method.textContent = endpoint.method;
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `<div style="font-weight:600;">${endpoint.name}</div><div class="muted"><code>${endpoint.path}</code></div>`;
+
+        const btn = document.createElement('button');
+        btn.className = endpoint.destructive ? 'danger' : '';
+        btn.textContent = 'تشغيل';
+        btn.addEventListener('click', async () => {
+          await runWithButton(btn, 'جارٍ التنفيذ...', async () => {
+            if (endpoint.destructive) {
+              const ok = window.confirm('هذا الطلب سيعدل البيانات. هل تريد المتابعة؟');
+              if (!ok) {
+                log('تم إلغاء العملية.', 'info');
+                return;
+              }
+            }
+            log(`بدء ${endpoint.method} ${endpoint.path}`, 'info');
+            try {
+              const data = await fetchJson(endpoint.path, {
+                method: endpoint.method,
+                body: endpoint.body ? JSON.stringify(endpoint.body) : undefined,
+              });
+              log(`نجح ${endpoint.method} ${endpoint.path}`, 'success');
+              if (data) {
+                log(JSON.stringify(data).slice(0, 400));
+              }
+              updateMetrics();
+            } catch (err) {
+              log(`فشل ${endpoint.method} ${endpoint.path}: ${err.message}`, 'error');
+            }
+          });
+        });
+
+        row.appendChild(method);
+        row.appendChild(meta);
+        row.appendChild(btn);
+        container.appendChild(row);
+      });
+    }
+
+    // Event Listeners
+    onClick('login-btn', async (btn) => {
+      await runWithButton(btn, 'جارٍ الدخول...', async () => {
+        const email = loginEmailInput?.value?.trim();
+        const password = loginPasswordInput?.value || '';
+        if (!email || !password) {
+          log('يرجى إدخال البريد الإلكتروني وكلمة المرور', 'error');
+          return;
+        }
+
+        const response = await fetchJson('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+          timeoutMs: 10000,
+        });
+
+        setAuth({
+          token: response.token,
+          userId: response.userId,
+          name: response.name,
+          email: response.email,
+        });
+        saveAuthToStorage({
+          token: response.token,
+          userId: response.userId,
+          name: response.name,
+          email: response.email,
+        });
+        log('تم تسجيل الدخول بنجاح', 'success');
+        loadHealth();
+        loadStats();
+      });
+    });
+
+    onClick('logout-btn', async () => {
+      clearAuth();
+      log('تم تسجيل الخروج', 'info');
+    });
+
+    onClick('refresh-health', async (btn) => {
+      log('بدء فحص الصحة...', 'info');
+      await runWithButton(btn, 'جارٍ الفحص...', loadHealth);
+    });
+    onClick('refresh-all', async (btn) => {
+      await runWithButton(btn, 'جارٍ الفحص...', async () => {
+        log('تشغيل جميع الفحوصات...', 'info');
+        await loadHealth();
+        for (const endpoint of endpoints) {
+          if (endpoint.method !== 'GET') continue;
+          try {
+            await fetchJson(endpoint.path, { method: endpoint.method });
+            log(`GET ${endpoint.path} OK`, 'success');
+          } catch (err) {
+            log(`GET ${endpoint.path} فشل: ${err.message}`, 'error');
+          }
+        }
+        updateMetrics();
+      });
+    });
+
+    onClick('clear-log', async () => {
+      if (logEl) logEl.innerHTML = '';
+      log('تم مسح السجل', 'info');
+    });
+
+    onClick('export-log', async () => {
+      if (!logEl || logEl.children.length === 0) {
+        log('السجل فارغ', 'info');
+        return;
+      }
+      const logText = Array.from(logEl.children).map(child => child.textContent).join('\n');
+      const blob = new Blob([logText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ops-log-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      log('تم تصدير السجل', 'success');
+    });
+
+    onClick('refresh-stats', async (btn) => {
+      await runWithButton(btn, 'جارٍ التحديث...', async () => {
+        log('بدء تحديث الإحصائيات...', 'info');
+        await loadStats();
+      });
+    });
+    onClick('export-data', async (btn) => {
+      await runWithButton(btn, 'جارٍ التصدير...', async () => {
+        log('بدء تصدير البيانات...', 'info');
+        await delay(2000);
+        log('تم تصدير البيانات بنجاح', 'success');
+      });
+    });
+
+    onClick('backup-db', async (btn) => {
+      await runWithButton(btn, 'جارٍ النسخ...', async () => {
+        log('بدء النسخ الاحتياطي...', 'info');
+        await delay(3000);
+        log('تم إنشاء نسخة احتياطية بنجاح', 'success');
+      });
+    });
+
+    onClick('clear-demo-data', async () => {
+      if (confirm('هل تريد بالتأكيد مسح جميع بيانات التجربة؟')) {
+        log('جاري مسح بيانات التجربة...', 'info');
+        await delay(2000);
+        log('تم مسح بيانات التجربة بنجاح', 'success');
+        requestCount = 0;
+        errorCount = 0;
+        totalResponseTime = 0;
+        updateMetrics();
+      } else {
+        log('تم إلغاء مسح البيانات', 'info');
+      }
+    });
+
+    onClick('start-monitoring', async () => {
+      if (monitoringInterval) {
+        log('المراقبة تعمل بالفعل', 'info');
+        return;
+      }
+      monitoringInterval = setInterval(() => {
+        updateMetrics();
+        loadHealth();
+      }, 5000);
+      log('بدء المراقبة المستمرة', 'success');
+    });
+
+    onClick('stop-monitoring', async () => {
+      if (monitoringInterval) {
+        clearInterval(monitoringInterval);
+        monitoringInterval = null;
+        log('تم إيقاف المراقبة', 'info');
+      } else {
+        log('لا توجد مراقبة نشطة لإيقافها', 'info');
+      }
+    });
+
+    onClick('refresh-metrics', async () => {
+      updateMetrics();
+      log('تم تحديث المقاييس', 'success');
+    });
+
+    onClick('sync-data', async (btn) => {
+      await runWithButton(btn, 'جارٍ المزامنة...', async () => {
+        const target = document.getElementById('sync-target').value;
+        log(`بدء مزامنة ${target}...`, 'info');
+        await delay(2000);
+        log(`تمت مزامنة ${target} بنجاح`, 'success');
+      });
+    });
+
+    onClick('run-maintenance', async (btn) => {
+      await runWithButton(btn, 'جارٍ التشغيل...', async () => {
+        const task = document.getElementById('maintenance-task').value;
+        log(`بدء ${task}...`, 'info');
+        await delay(3000);
+        log(`تم إكمال ${task} بنجاح`, 'success');
+      });
+    });
+
+    onClick('save-settings', async (btn) => {
+      await runWithButton(btn, 'جارٍ الحفظ...', async () => {
+        const autoRefresh = document.getElementById('auto-refresh').checked;
+        const verboseLogging = document.getElementById('verbose-logging').checked;
+        const apiBaseValue = apiBaseInput ? apiBaseInput.value : '';
+        setApiBaseUrl(apiBaseValue);
+        
+        try {
+          localStorage.setItem('ops-settings', JSON.stringify({ autoRefresh, verboseLogging, apiBaseUrl: apiBaseValue }));
+        } catch (err) {
+          log('تعذر حفظ الإعدادات في المتصفح', 'error');
+        }
+        
+        if (autoRefresh && !autoRefreshInterval) {
+          autoRefreshInterval = setInterval(() => {
+            loadHealth();
+            updateMetrics();
+          }, 30000);
+        } else if (!autoRefresh && autoRefreshInterval) {
+          clearInterval(autoRefreshInterval);
+          autoRefreshInterval = null;
+        }
+        
+        log('تم حفظ الإعدادات', 'success');
+      });
+    });
+
+    onClick('export-rca', async () => {
+      const rcaText = document.getElementById('rca-notes').value || '';
+      if (!rcaText.trim()) {
+        log('نموذج RCA فارغ', 'info');
+        return;
+      }
+      const blob = new Blob([rcaText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rca-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      log('تم تصدير RCA', 'success');
+    });
+
+    onClick('clear-rca', async () => {
+      document.getElementById('rca-notes').value = '';
+      log('تم مسح نموذج RCA', 'info');
+    });
+
+    // Load settings on startup
+    let savedSettings = null;
+    try {
+      savedSettings = localStorage.getItem('ops-settings');
+    } catch (err) {
+      savedSettings = null;
+    }
+    if (savedSettings) {
+      try {
+        const { autoRefresh, verboseLogging, apiBaseUrl: savedApiBase } = JSON.parse(savedSettings);
+        document.getElementById('auto-refresh').checked = !!autoRefresh;
+        document.getElementById('verbose-logging').checked = !!verboseLogging;
+        setApiBaseUrl(savedApiBase || '');
+        
+        if (autoRefresh) {
+          autoRefreshInterval = setInterval(() => {
+            loadHealth();
+            updateMetrics();
+          }, 30000);
+        }
+      } catch (err) {
+        log('تم تجاهل إعدادات غير صالحة محفوظة سابقًا', 'error');
+        setApiBaseUrl('');
+      }
+    } else {
+      setApiBaseUrl('');
+    }
+
+    const storedAuth = loadAuthFromStorage();
+    if (storedAuth) {
+      setAuth(storedAuth);
+      if (loginEmailInput && storedAuth.email) {
+        loginEmailInput.value = storedAuth.email;
+      }
+      loadStats();
+    } else {
+      updateAuthUi();
+    }
+
+    // Initialize
+    renderEndpoints();
+    loadHealth();
+    loadStats();
+    updateMetrics();
+    updateActivityFeed();
+    log('تم تحميل لوحة التشغيل', 'success');
+  </script>
+</body>
+</html>

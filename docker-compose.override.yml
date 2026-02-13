@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  backend:
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    ports:
+      - "5208:80"
+      - "7016:443"
+    volumes:
+      - ./backend/BankingApi:/app
+      - /app/bin
+      - /app/obj
+    command: ["dotnet", "watch", "run"]
+
+  frontend:
+    volumes:
+      - .:/app
+      - /app/build
+    environment:
+      - FLUTTER_ENV=development

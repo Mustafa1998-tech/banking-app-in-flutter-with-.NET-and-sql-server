@@ -1,0 +1,65 @@
+@BankingApi_HostAddress = http://localhost:5208
+
+### Get user profile
+GET {{BankingApi_HostAddress}}/api/users/1
+Accept: application/json
+
+### Dashboard summary
+GET {{BankingApi_HostAddress}}/api/users/1/dashboard
+Accept: application/json
+
+### Accounts
+GET {{BankingApi_HostAddress}}/api/users/1/accounts
+Accept: application/json
+
+### Cards
+GET {{BankingApi_HostAddress}}/api/users/1/cards
+Accept: application/json
+
+### Beneficiaries
+GET {{BankingApi_HostAddress}}/api/users/1/beneficiaries
+Accept: application/json
+
+### Create beneficiary
+POST {{BankingApi_HostAddress}}/api/beneficiaries
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "name": "محمد علي",
+  "bankName": "الراجحي",
+  "accountNumber": "SA23 0000 0000 0000 9988",
+  "color": "#0A7F5A"
+}
+
+### Services
+GET {{BankingApi_HostAddress}}/api/services
+Accept: application/json
+
+### User bills
+GET {{BankingApi_HostAddress}}/api/users/1/bills
+Accept: application/json
+
+### Pay bill
+POST {{BankingApi_HostAddress}}/api/bills/1/pay
+Content-Type: application/json
+
+{
+  "userId": 1
+}
+
+### Transactions (filtered)
+GET {{BankingApi_HostAddress}}/api/transactions?userId=1&page=1&pageSize=10
+Accept: application/json
+
+### Create transfer
+POST {{BankingApi_HostAddress}}/api/transfers
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "fromAccountId": 1,
+  "beneficiaryId": 1,
+  "amount": 150.00,
+  "note": "تحويل سريع"
+}

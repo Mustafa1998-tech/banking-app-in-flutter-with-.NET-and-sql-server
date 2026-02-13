@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  # SQL Server Database with production settings
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: banking-sqlserver-prod
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=${SQLSERVER_SA_PASSWORD}
+      - MSSQL_PID=Production
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_prod_data:/var/opt/mssql
+      - ./backups:/backups
+    networks:
+      - banking-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${SQLSERVER_SA_PASSWORD} -Q 'SELECT 1'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # .NET Backend API with production settings
+  backend:
+    image: ${REGISTRY}/${IMAGE_NAME}-backend:latest
+    container_name: banking-backend-prod
+    ports:
+      - "5208:80"
+      - "7016:443"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=BankingDb;User Id=sa;Password=${SQLSERVER_SA_PASSWORD};TrustServerCertificate=true;
+      - Jwt__Key=${JWT_SECRET_KEY}
+      - Jwt__Issuer=BankingApp
+      - Jwt__Audience=BankingAppUsers
+      - Jwt__DurationInMinutes=60
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - banking-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/ops/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Flutter Frontend (Web) with production settings
+  frontend:
+    image: ${REGISTRY}/${IMAGE_NAME}-frontend:latest
+    container_name: banking-frontend-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - banking-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Reverse proxy (optional, for SSL termination)
+  nginx:
+    image: nginx:alpine
+    container_name: banking-nginx-prod
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-prod.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - banking-network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_prod_data:
+    driver: local
+
+networks:
+  banking-network:
+    driver: bridge

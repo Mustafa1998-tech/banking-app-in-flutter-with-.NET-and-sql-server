@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # SQL Server Database
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: banking-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=BankingApp123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - banking-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P BankingApp123! -Q 'SELECT 1'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # .NET Backend API
+  backend:
+    build:
+      context: ./backend/BankingApi
+      dockerfile: Dockerfile
+    container_name: banking-backend
+    ports:
+      - "5208:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=BankingDb;User Id=sa;Password=BankingApp123!;TrustServerCertificate=true;
+      - Jwt__Key=super-secret-jwt-key-for-production-use-32chars
+      - Jwt__Issuer=BankingApp
+      - Jwt__Audience=BankingAppUsers
+      - Jwt__DurationInMinutes=60
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - banking-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/ops/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Flutter Frontend (Web)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: banking-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - banking-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  sqlserver_data:
+    driver: local
+
+networks:
+  banking-network:
+    driver: bridge
